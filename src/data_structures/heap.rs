@@ -1122,3 +1122,51 @@ pub mod n2503 {
         ans
     }
 }
+
+// 2163. 删除元素后和的最小差值
+pub mod n2163 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    /// 思路：分成三段，前i选n个最小，i+1后面选n个最大，求 min(pre_min - suf_max)
+    pub fn minimum_difference(nums: Vec<i32>) -> i64 {
+        let m = nums.len();
+        let n = m / 3;
+
+        // suf_max[i] = nums[i..] 里面选 n 个数的最大和（小根堆维护）
+        let mut suf_max = vec![0i64; m - n + 1];
+        let mut min_h: BinaryHeap<Reverse<i64>> =
+            nums[m - n..].iter().map(|&v| Reverse(v as i64)).collect();
+        suf_max[m - n] = nums[m - n..].iter().map(|&x| x as i64).sum();
+
+        // 倒着遍历，从 m-n-1 到 n
+        for i in (n..m - n).rev() {
+            let val = nums[i] as i64;
+            let &Reverse(top) = min_h.peek().unwrap();
+            if val > top {
+                min_h.pop();
+                min_h.push(Reverse(val));
+                suf_max[i] = suf_max[i + 1] + val - top;
+            } else {
+                suf_max[i] = suf_max[i + 1];
+            }
+        }
+
+        // pre_min：前面选 n 个的最小和，大根堆（BinaryHeap默认大根）
+        let mut max_h: BinaryHeap<i64> = nums[0..n].iter().map(|&x| x as i64).collect();
+        let mut pre_min: i64 = nums[0..n].iter().map(|&x| x as i64).sum();
+        let mut ans: i64 = pre_min - suf_max[n];
+
+        for i in n..m - n {
+            let val = nums[i] as i64;
+            let top = *max_h.peek().unwrap();
+            if val < top {
+                max_h.pop();
+                max_h.push(val);
+                pre_min = pre_min - top + val;
+            }
+            ans = ans.min(pre_min - suf_max[i + 1]);
+        }
+        ans
+    }
+}
