@@ -1170,3 +1170,38 @@ pub mod n2163 {
         ans
     }
 }
+
+// 857. 雇佣 K 名工人的最低成本
+pub mod n857 {
+    pub fn mincost_to_hire_workers(quality: Vec<i32>, wage: Vec<i32>, k: i32) -> f64 {
+        let k = k as usize;
+        let mut pairs: Vec<(f64, i32)> = quality
+            .into_iter()
+            .zip(wage)
+            .map(|(q, w)| (w as f64 / q as f64, q))
+            .collect();
+        // 按时薪比 r = w/q 升序排序
+        pairs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+
+        let mut heap = std::collections::BinaryHeap::new();
+        let mut sum_q = 0i64;
+        // 先取前k个
+        for &(_, q) in pairs.iter().take(k) {
+            sum_q += q as i64;
+            heap.push(q);
+        }
+        // 初始答案
+        let mut ans = sum_q as f64 * pairs[k - 1].0;
+
+        for &(r, q) in pairs.iter().skip(k) {
+            // 当前质量比堆顶更小，可以替换
+            if q < *heap.peek().unwrap() {
+                let pop_q = heap.pop().unwrap();
+                sum_q -= pop_q as i64 - q as i64;
+                heap.push(q);
+                ans = ans.min(sum_q as f64 * r);
+            }
+        }
+        ans
+    }
+}
