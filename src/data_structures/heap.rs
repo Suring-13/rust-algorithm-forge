@@ -1205,3 +1205,60 @@ pub mod n857 {
         ans
     }
 }
+
+// 1606. 找到处理最多请求的服务器
+pub mod n1606 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn busiest_servers(k: i32, arrival: Vec<i32>, load: Vec<i32>) -> Vec<i32> {
+        let n = arrival.len() as i32;
+        if k >= n {
+            return (0..n).collect();
+        }
+
+        // idle: 虚拟编号，小根堆
+        let mut idle: BinaryHeap<Reverse<i32>> = (0..k).map(Reverse).collect();
+        // busy: (结束时间, 服务器编号)，小根堆
+        let mut busy: BinaryHeap<Reverse<(i64, i32)>> = BinaryHeap::new();
+        let mut cnt = vec![0; k as usize];
+        let mut max_cnt = 0;
+        let mut ans = Vec::new();
+
+        for i in 0..n {
+            let t = arrival[i as usize];
+            let d = load[i as usize];
+
+            // 释放已经完工的服务器
+            while let Some(&Reverse((end, _))) = busy.peek() {
+                if end as i32 > t {
+                    break;
+                }
+                let Reverse((_, j)) = busy.pop().unwrap();
+                // 虚拟编号： i + (j - i) % k
+                let virt = i + (j - i).rem_euclid(k);
+                idle.push(Reverse(virt));
+            }
+
+            if idle.is_empty() {
+                continue;
+            }
+
+            let virt = idle.pop().unwrap().0;
+            let j = virt.rem_euclid(k);
+            let finish = t as i64 + d as i64;
+            busy.push(Reverse((finish, j)));
+
+            cnt[j as usize] += 1;
+            let c = cnt[j as usize];
+            if c > max_cnt {
+                max_cnt = c;
+                ans.clear();
+                ans.push(j);
+            } else if c == max_cnt {
+                ans.push(j);
+            }
+        }
+        ans
+    }
+}
