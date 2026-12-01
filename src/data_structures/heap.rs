@@ -1262,3 +1262,47 @@ pub mod n1606 {
         ans
     }
 }
+
+// 1851. 包含每个查询的最小区间
+pub mod n1851 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn min_interval(mut intervals: Vec<Vec<i32>>, queries: Vec<i32>) -> Vec<i32> {
+        let n = queries.len();
+        // 查询下标，按查询值排序
+        let mut q_idx: Vec<usize> = (0..n).collect();
+        q_idx.sort_by_key(|&i| queries[i]);
+        // 区间按左端点升序
+        intervals.sort_by_key(|v| v[0]);
+
+        // 小根堆：(长度, l, r)
+        let mut pq: BinaryHeap<Reverse<(i32, i32, i32)>> = BinaryHeap::new();
+        let mut res = vec![-1; n];
+        let mut i = 0;
+
+        for &qi in &q_idx {
+            let q = queries[qi];
+            // 左端点 <= q 的全部入堆
+            while i < intervals.len() && intervals[i][0] <= q {
+                let l = intervals[i][0];
+                let r = intervals[i][1];
+                let len = r - l + 1;
+                pq.push(Reverse((len, l, r)));
+                i += 1;
+            }
+            // 右端点小于 q，过期弹出
+            while let Some(&Reverse((_, _, r))) = pq.peek() {
+                if r < q {
+                    pq.pop();
+                } else {
+                    break;
+                }
+            }
+            if let Some(&Reverse((sz, _, _))) = pq.peek() {
+                res[qi] = sz;
+            }
+        }
+        res
+    }
+}
