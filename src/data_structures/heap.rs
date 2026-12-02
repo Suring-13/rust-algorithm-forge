@@ -1306,3 +1306,65 @@ pub mod n1851 {
         res
     }
 }
+
+// 407. 接雨水 II
+pub mod n407 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    /// 核心思想：最小堆 + 木桶短板原理
+    /// 水容量由包围区域最低的边界高度决定
+    pub fn trap_rain_water(mut height_map: Vec<Vec<i32>>) -> i32 {
+        let m = height_map.len();
+        if m == 0 {
+            return 0;
+        }
+        let n = height_map[0].len();
+
+        // 小根堆：(边界高度, 行号, 列号)
+        let mut heap = BinaryHeap::new();
+
+        // 四周边界无法蓄水，全部入堆，标记为 -1 代表已访问
+        for (i, height_row) in height_map.iter_mut().enumerate().take(m) {
+            for (j, height) in height_row.iter_mut().enumerate().take(n) {
+                if i == 0 || i == m - 1 || j == 0 || j == n - 1 {
+                    heap.push(Reverse((*height, i, j)));
+                    *height = -1;
+                }
+            }
+        }
+
+        // 四个方向：上下左右
+        let dirs: [(isize, isize); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+        let mut ans = 0;
+
+        // 不断取出当前最低围墙向外扩散
+        while let Some(Reverse((min_h, i, j))) = heap.pop() {
+            for (dx, dy) in dirs {
+                let x = i as isize + dx;
+                let y = j as isize + dy;
+
+                // 校验坐标范围
+                if x >= 0 && x < m as isize && y >= 0 && y < n as isize {
+                    let xi = x as usize;
+                    let yj = y as usize;
+
+                    // 还没有访问过的格子
+                    if height_map[xi][yj] >= 0 {
+                        let v = height_map[xi][yj];
+                        // 短板高于当前格子，则可以蓄水
+                        ans += std::cmp::max(min_h - v, 0);
+
+                        // 新围墙高度取两者较大值
+                        let new_border = std::cmp::max(min_h, v);
+                        heap.push(Reverse((new_border, xi, yj)));
+
+                        // 标记已访问
+                        height_map[xi][yj] = -1;
+                    }
+                }
+            }
+        }
+        ans
+    }
+}
