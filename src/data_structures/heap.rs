@@ -1368,3 +1368,61 @@ pub mod n407 {
         ans
     }
 }
+
+// 2940. 找到 Alice 和 Bob 可以相遇的建筑
+pub mod n2940 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn leftmost_building_queries(heights: Vec<i32>, queries: Vec<Vec<i32>>) -> Vec<i32> {
+        let n = heights.len();
+        // 答案数组，初始全部为 -1
+        let mut ans = vec![-1; queries.len()];
+        // qs[b]：在位置 b 挂起的离线查询 (需要的高度, 查询编号)
+        let mut qs: Vec<Vec<(i32, usize)>> = vec![vec![]; n];
+
+        // 预处理每一个查询
+        for (qi, q) in queries.into_iter().enumerate() {
+            let mut a = q[0] as usize;
+            let mut b = q[1] as usize;
+            // 保证 a <= b
+            if a > b {
+                std::mem::swap(&mut a, &mut b);
+            }
+            // 情况一：a 本身就可以直接跳到 b
+            if a == b || heights[a] < heights[b] {
+                ans[qi] = b as i32;
+            }
+            // 情况二：需要继续向右找更高建筑，离线存到 qs[b]
+            else {
+                qs[b].push((heights[a], qi));
+            }
+        }
+
+        // 最小堆：(目标高度，查询下标)，Reverse 实现小根堆
+        let mut heap: BinaryHeap<Reverse<(i32, usize)>> = BinaryHeap::new();
+
+        // 依次遍历每一栋楼房 i
+        for (i, &x) in heights.iter().enumerate() {
+            // 堆顶是要求高度最小的查询
+            // 如果当前楼房高度 > 堆顶要求高度：可以作为答案
+            while let Some(&Reverse((val, _))) = heap.peek() {
+                if val < x {
+                    // 取出，填写答案
+                    let Reverse((_, qidx)) = heap.pop().unwrap();
+                    ans[qidx] = i as i32;
+                } else {
+                    // 堆顶都满足不了，后面更大的更不用看
+                    break;
+                }
+            }
+
+            // 将挂在当前位置 i 的离线查询压入堆，等待后续更高楼房
+            for &(v, qid) in &qs[i] {
+                heap.push(Reverse((v, qid)));
+            }
+        }
+
+        ans
+    }
+}
