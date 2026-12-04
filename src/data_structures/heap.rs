@@ -1426,3 +1426,69 @@ pub mod n2940 {
         ans
     }
 }
+
+// 3399. 字符相同的最短子字符串 II
+pub mod n3399 {
+    pub fn min_length(s: String, num_ops: i32) -> i32 {
+        let n = s.len();
+        let bytes = s.as_bytes();
+
+        // 统计变成交错 0/1 串需要修改的数量
+        // 两种模式：下标 i 期望 bit = i % 2，或者 1 - i % 2
+        let mut flip = 0;
+        for (i, &b) in bytes.iter().enumerate() {
+            let expected = (i as u8) & 1;
+            let actual = b & 1;
+            if actual != expected {
+                flip += 1;
+            }
+        }
+        let min_cost = std::cmp::min(flip, n as i32 - flip);
+
+        // 可以全部改成交替串，答案直接为 1
+        if min_cost <= num_ops {
+            return 1;
+        }
+
+        // 第一步：切出连续相同字符段
+        let mut segments = Vec::new();
+        let mut len = 1;
+        for i in 1..n {
+            if bytes[i] == bytes[i - 1] {
+                len += 1;
+            } else {
+                segments.push(len);
+                len = 1;
+            }
+        }
+        segments.push(len);
+
+        // 大根堆：(分割之后最大块长度, 原始总长, 已经切为 seg 段)
+        // 对应原 python: (-k, k, seg)
+        let mut heap = std::collections::BinaryHeap::new();
+        for &k in &segments {
+            heap.push((k, k, 1));
+        }
+
+        let mut remain = num_ops;
+        while remain > 0 {
+            // 取出当前分割后最长的块
+            let (current_max, original, seg) = heap.pop().unwrap();
+
+            // 如果分割之后最长已经是 2，再怎么切最小也只能是 2
+            if current_max == 2 {
+                return 2;
+            }
+
+            // 再多切一段： seg + 1
+            let new_seg = seg + 1;
+            let new_max_len = original / new_seg;
+            heap.push((new_max_len, original, new_seg));
+
+            remain -= 1;
+        }
+
+        // 所有操作用完，堆顶就是剩余最大段
+        heap.peek().unwrap().0
+    }
+}
