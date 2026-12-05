@@ -1492,3 +1492,58 @@ pub mod n3399 {
         heap.peek().unwrap().0
     }
 }
+
+// 3266. K 次乘运算后的最终数组 II
+pub mod n3266 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    const MOD: i64 = 1_000_000_007;
+
+    fn qpow(mut a: i64, mut b: i64) -> i64 {
+        let mut res = 1;
+        while b > 0 {
+            if b.rem_euclid(2) == 1 {
+                res = (res * a).rem_euclid(MOD);
+            }
+            a = (a * a).rem_euclid(MOD);
+            b /= 2;
+        }
+        res
+    }
+
+    pub fn get_final_state(mut nums: Vec<i32>, k: i32, multiplier: i32) -> Vec<i32> {
+        if multiplier == 1 {
+            return nums;
+        }
+        let mut k = k as i64;
+        let multiplier = multiplier as i64;
+        let n = nums.len() as i64;
+        let mx = *nums.iter().max().unwrap() as i64;
+
+        // min-heap: Reverse<(value, index)>
+        let mut heap: BinaryHeap<Reverse<(i64, usize)>> = nums
+            .iter()
+            .enumerate()
+            .map(|(i, &val)| Reverse((val as i64, i)))
+            .collect();
+
+        while k > 0 && heap.peek().unwrap().0.0 < mx {
+            let (x, idx) = heap.pop().unwrap().0;
+            heap.push(Reverse((x * multiplier, idx)));
+            k -= 1;
+        }
+
+        let q = k / n;
+        let r = k.rem_euclid(n);
+
+        // 从小到大弹出，前 r 个多乘一次
+        for i in 0..n {
+            let Reverse((val, idx)) = heap.pop().unwrap();
+            let exp = q + if i < r { 1 } else { 0 };
+            let v = (val.rem_euclid(MOD) * qpow(multiplier, exp)).rem_euclid(MOD);
+            nums[idx] = v as i32;
+        }
+        nums
+    }
+}
