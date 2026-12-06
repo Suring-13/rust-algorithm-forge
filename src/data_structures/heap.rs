@@ -1547,3 +1547,31 @@ pub mod n3266 {
         nums
     }
 }
+
+// 1675. 数组的最小偏移量
+pub mod n1675 {
+    pub fn minimum_deviation(nums: Vec<i32>) -> i32 {
+        let mut set = std::collections::BTreeSet::new();
+        for &num in &nums {
+            if num % 2 == 0 {
+                set.insert(num);
+            } else {
+                set.insert(num * 2);
+            }
+        }
+
+        let mut res = *set.last().unwrap() - *set.first().unwrap();
+
+        while res > 0 {
+            let max = *set.last().unwrap();
+            if max % 2 != 0 {
+                break;
+            }
+            set.remove(&max);
+            set.insert(max / 2);
+            let new_diff = *set.last().unwrap() - *set.first().unwrap();
+            res = res.min(new_diff);
+        }
+        res
+    }
+}
