@@ -1575,3 +1575,97 @@ pub mod n1675 {
         res
     }
 }
+
+// 2617. 网格图中最少访问的格子数
+pub mod n2617 {
+    use std::collections::BinaryHeap;
+
+    pub fn minimum_visited_cells(grid: Vec<Vec<i32>>) -> i32 {
+        // 最小堆包装：BinaryHeap 默认大根堆，用 Reverse 转为小根堆
+        use std::cmp::Reverse;
+        // 代表无穷大，防止溢出，取一半 i32 最大值
+        const INF: i32 = i32::MAX / 2;
+
+        let m = grid.len();
+        if m == 0 {
+            return -1;
+        }
+        let n = grid[0].len();
+
+        // col_heaps[j]：第 j 列的最小堆
+        // 元素：(到达步数, 最远能到达的行号 i_max)
+        let mut col_heaps: Vec<BinaryHeap<Reverse<(i32, usize)>>> = vec![BinaryHeap::new(); n];
+
+        // 保存终点答案
+        let mut final_f = INF;
+
+        // 逐行遍历 i：行下标
+        for (i, _) in grid.iter().enumerate().take(m) {
+            // 当前行的最小堆
+            // (到达步数, 最远能到达的列号 j_max)
+            let mut row_h: BinaryHeap<Reverse<(i32, usize)>> = BinaryHeap::new();
+
+            // 遍历本行每一列 j
+            for j in 0..n {
+                // 当前格子数值：能向右 / 向下跳多少格
+                let g = grid[i][j] as usize;
+                // 获取本列对应的堆引用
+                let col_h = &mut col_heaps[j];
+
+                // ========== 清理行堆 ==========
+                // 堆顶记录的最远列小于当前 j：代表这个记录到不了这里，直接弹出丢弃
+                while let Some(&Reverse((_, maxj))) = row_h.peek() {
+                    if maxj < j {
+                        row_h.pop();
+                    } else {
+                        break;
+                    }
+                }
+
+                // ========== 清理列堆 ==========
+                // 堆顶记录的最远行小于当前 i：失效，弹出
+                while let Some(&Reverse((_, maxi))) = col_h.peek() {
+                    if maxi < i {
+                        col_h.pop();
+                    } else {
+                        break;
+                    }
+                }
+
+                // ========== 初始化步数 f ==========
+                // 起点 (0,0) 步数 = 1；其余初始化为无穷
+                let mut f = if i == 0 && j == 0 { 1 } else { INF };
+
+                // ========== 取最小步数 ==========
+                // 从本行左边跳过来：堆顶步数 + 1
+                if let Some(&Reverse((s, _))) = row_h.peek() {
+                    f = f.min(s + 1);
+                }
+                // 从上边同列跳过来：堆顶步数 + 1
+                if let Some(&Reverse((s, _))) = col_h.peek() {
+                    f = f.min(s + 1);
+                }
+
+                // 如果是终点，记录答案
+                if i == m - 1 && j == n - 1 {
+                    final_f = f;
+                }
+
+                // ========== 入堆条件 ==========
+                // g > 0 才可以继续向右、向下延伸；并且当前位置可达
+                if g > 0 && f < INF {
+                    // 向右最远：当前列 + g
+                    let max_j = j + g;
+                    row_h.push(Reverse((f, max_j)));
+
+                    // 向下最远：当前行 + g
+                    let max_i = i + g;
+                    col_h.push(Reverse((f, max_i)));
+                }
+            }
+        }
+
+        // 如果终点可达返回步数，否则 -1
+        if final_f < INF { final_f } else { -1 }
+    }
+}
