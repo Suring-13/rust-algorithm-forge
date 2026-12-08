@@ -1669,3 +1669,80 @@ pub mod n2617 {
         if final_f < INF { final_f } else { -1 }
     }
 }
+
+// 2532. 过桥的时间
+pub mod n2532 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn find_crossing_time(mut n: i32, k: i32, mut time: Vec<Vec<i32>>) -> i32 {
+        let k = k as usize;
+        // 按 leftToRight + rightToLeft 升序排序，保证工人优先级规则
+        time.sort_by_key(|t| t[0] + t[2]);
+
+        // work_l：左边放箱子中，Reverse 让就绪时间最小先出
+        // work_r：右边拿旧箱子中，Reverse 让就绪时间最小先出
+        let mut work_l: BinaryHeap<Reverse<(i32, usize)>> = BinaryHeap::new();
+        let mut work_r: BinaryHeap<Reverse<(i32, usize)>> = BinaryHeap::new();
+
+        // wait_l：左边空闲等待过桥；wait_r：右边空闲等待过桥
+        // 存 (wid, Reverse(ready))，BinaryHeap 大根堆，下标大的工人优先过桥
+        type WaitItem = (usize, Reverse<i32>);
+        let mut wait_l: BinaryHeap<WaitItem> = BinaryHeap::new();
+        let mut wait_r: BinaryHeap<WaitItem> = BinaryHeap::new();
+
+        // 初始所有工人在左侧等待
+        for i in 0..k {
+            wait_l.push((i, Reverse(0)));
+        }
+
+        let mut cur = 0;
+
+        while n > 0 {
+            // 左边放箱完成，移入等待过桥队列
+            while let Some(&Reverse((ready, wid))) = work_l.peek() {
+                if ready > cur {
+                    break;
+                }
+                work_l.pop();
+                wait_l.push((wid, Reverse(ready)));
+            }
+            // 右边取箱完成，移入等待过桥队列
+            while let Some(&Reverse((ready, wid))) = work_r.peek() {
+                if ready > cur {
+                    break;
+                }
+                work_r.pop();
+                wait_r.push((wid, Reverse(ready)));
+            }
+
+            if !wait_r.is_empty() {
+                // 右边优先过桥回左边
+                let (wid, _) = wait_r.pop().unwrap();
+                cur += time[wid][2];
+                let ready = cur + time[wid][3];
+                work_l.push(Reverse((ready, wid)));
+            } else if !wait_l.is_empty() {
+                // 左边过桥去右边拿旧箱子
+                let (wid, _) = wait_l.pop().unwrap();
+                cur += time[wid][0];
+                let ready = cur + time[wid][1];
+                work_r.push(Reverse((ready, wid)));
+                n -= 1;
+            } else {
+                // 没人可以过桥，时间跳到下一个任务完成点
+                let t1 = work_l.peek().map(|&Reverse((r, _))| r).unwrap_or(i32::MAX);
+                let t2 = work_r.peek().map(|&Reverse((r, _))| r).unwrap_or(i32::MAX);
+                cur = t1.min(t2);
+            }
+        }
+
+        // 还有在右边正在拿箱子的工人，全部依次过桥返回左边
+        while let Some(&Reverse((t, wid))) = work_r.peek() {
+            work_r.pop();
+            cur = cur.max(t) + time[wid][2];
+        }
+
+        cur
+    }
+}
