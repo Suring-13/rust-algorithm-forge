@@ -1746,3 +1746,140 @@ pub mod n2532 {
         cur
     }
 }
+
+// 855. 考场就座
+pub mod n855 {
+    use std::cmp::Ordering;
+    use std::collections::{BTreeSet, BinaryHeap};
+
+    /// 区间 [l, r]，存到堆里
+    #[derive(Debug, Clone, Copy)]
+    pub struct Interval {
+        l: i32,
+        r: i32,
+    }
+
+    impl Interval {
+        /// 这个区间中间入座能得到的距离
+        fn dist(&self) -> i32 {
+            (self.r - self.l) / 2
+        }
+    }
+
+    /// 自定义排序：
+    /// 距离大的优先；距离相等则左端点更小优先
+    impl Ord for Interval {
+        fn cmp(&self, other: &Self) -> Ordering {
+            let d1 = self.dist();
+            let d2 = other.dist();
+            if d1 != d2 {
+                d1.cmp(&d2)
+            } else {
+                self.l.cmp(&other.l).reverse()
+            }
+        }
+    }
+
+    impl PartialOrd for Interval {
+        fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+            Some(self.cmp(other))
+        }
+    }
+
+    impl PartialEq for Interval {
+        fn eq(&self, other: &Self) -> bool {
+            self.cmp(other) == Ordering::Equal
+        }
+    }
+
+    impl Eq for Interval {}
+
+    pub struct ExamRoom {
+        n: i32,
+        heap: BinaryHeap<Interval>,
+        occupied: BTreeSet<i32>,
+    }
+
+    impl ExamRoom {
+        pub fn new(n: i32) -> Self {
+            ExamRoom {
+                n,
+                heap: BinaryHeap::new(),
+                occupied: BTreeSet::new(),
+            }
+        }
+
+        pub fn seat(&mut self) -> i32 {
+            // 没人，直接坐 0
+            if self.occupied.is_empty() {
+                self.occupied.insert(0);
+                return 0;
+            }
+
+            // 左边空位：0 ~ first；右边空位：last ~ n-1
+            let first = *self.occupied.first().unwrap();
+            let last = *self.occupied.last().unwrap();
+            let d_left = first;
+            let d_right = (self.n - 1) - last;
+
+            // 清理无效区间，找到合法、中间距离最优的区间
+            while !self.heap.is_empty() {
+                let top = self.heap.peek().unwrap();
+                let l = top.l;
+                let r = top.r;
+
+                // 校验区间是否有效：两端都存在，且 l 的后继恰好是 r
+                let valid = self.occupied.contains(&l)
+                    && self.occupied.contains(&r)
+                    && self.occupied.range(l + 1..).next() == Some(&r);
+
+                if !valid {
+                    self.heap.pop();
+                    continue;
+                }
+
+                let d_mid = top.dist();
+                // 中间不如左右两端优，退回堆，走两端逻辑
+                if d_mid <= d_left || d_mid < d_right {
+                    break;
+                }
+
+                // 选中这个区间中间
+                self.heap.pop();
+                let mid = (l + r) / 2;
+                self.heap.push(Interval { l, r: mid });
+                self.heap.push(Interval { l: mid, r });
+                self.occupied.insert(mid);
+                return mid;
+            }
+
+            // 选左端或者右端
+            let (l, r, sel) = if d_left < d_right {
+                // 右边更优：坐最后一位
+                (last, self.n - 1, self.n - 1)
+            } else {
+                // 左边更优或相等：坐 0
+                (0, first, 0)
+            };
+            self.heap.push(Interval { l, r });
+            self.occupied.insert(sel);
+            sel
+        }
+
+        pub fn leave(&mut self, p: i32) {
+            // 不是端点才需要合并左右
+            if self.occupied.contains(&p)
+                && Some(&p) != self.occupied.first()
+                && Some(&p) != self.occupied.last()
+            {
+                let lower = *self.occupied.range(..p).next_back().unwrap();
+                let higher = *self.occupied.range(p + 1..).next().unwrap();
+                self.heap.push(Interval {
+                    l: lower,
+                    r: higher,
+                });
+            }
+            self.occupied.remove(&p);
+        }
+    }
+}
