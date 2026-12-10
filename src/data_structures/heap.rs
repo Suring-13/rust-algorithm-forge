@@ -1883,3 +1883,32 @@ pub mod n855 {
         }
     }
 }
+
+// 264. 丑数 II
+pub mod n264 {
+    use std::cmp::Reverse;
+    use std::collections::{BinaryHeap, HashSet};
+
+    pub fn nth_ugly_number(n: i32) -> i32 {
+        let factors = [2i64, 3i64, 5i64];
+        let mut seen = HashSet::new();
+        let mut heap = BinaryHeap::new();
+
+        seen.insert(1i64);
+        heap.push(Reverse(1i64));
+
+        for _ in 0..n - 1 {
+            let Reverse(curr) = heap.pop().unwrap();
+            for &f in &factors {
+                let nxt = curr * f;
+                if !seen.contains(&nxt) {
+                    seen.insert(nxt);
+                    heap.push(Reverse(nxt));
+                }
+            }
+        }
+
+        let Reverse(ans) = heap.pop().unwrap();
+        ans as i32
+    }
+}
