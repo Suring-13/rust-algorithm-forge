@@ -1912,3 +1912,30 @@ pub mod n264 {
         ans as i32
     }
 }
+
+// 378. 有序矩阵中第 K 小的元素
+pub mod n378 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn kth_smallest(matrix: Vec<Vec<i32>>, k: i32) -> i32 {
+        let n = matrix.len();
+        // 小根堆：Reverse 包装，元素 (val, row_idx, col_idx)
+        let mut heap = BinaryHeap::new();
+        for (i, row) in matrix.iter().enumerate() {
+            if !row.is_empty() {
+                heap.push(Reverse((row[0], i, 0)));
+            }
+        }
+
+        for _ in 0..k - 1 {
+            let Reverse((_, x, y)) = heap.pop().unwrap();
+            if y + 1 < n {
+                heap.push(Reverse((matrix[x][y + 1], x, y + 1)));
+            }
+        }
+
+        let Reverse((ans, _, _)) = heap.pop().unwrap();
+        ans
+    }
+}
