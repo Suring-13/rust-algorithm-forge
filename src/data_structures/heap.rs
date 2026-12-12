@@ -1939,3 +1939,34 @@ pub mod n378 {
         ans
     }
 }
+
+// 373. 查找和最小的 K 对数字
+pub mod n373 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn k_smallest_pairs(nums1: Vec<i32>, nums2: Vec<i32>, k: i32) -> Vec<Vec<i32>> {
+        let mut heap = BinaryHeap::new();
+        // Reverse 变成小根堆：(sum, i, j)
+        heap.push(Reverse((nums1[0] + nums2[0], 0usize, 0usize)));
+        let mut ans = Vec::new();
+        let k = k as usize;
+
+        for _ in 0..k {
+            let Reverse((_, i, j)) = heap.pop().unwrap();
+            ans.push(vec![nums1[i], nums2[j]]);
+
+            // j == 0 的时候才推下一行 i+1, j=0
+            if j == 0 && i + 1 < nums1.len() {
+                let sum = nums1[i + 1] + nums2[0];
+                heap.push(Reverse((sum, i + 1, 0)));
+            }
+            // 右边 j+1
+            if j + 1 < nums2.len() {
+                let sum = nums1[i] + nums2[j + 1];
+                heap.push(Reverse((sum, i, j + 1)));
+            }
+        }
+        ans
+    }
+}
