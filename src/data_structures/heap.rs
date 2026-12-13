@@ -1970,3 +1970,44 @@ pub mod n373 {
         ans
     }
 }
+
+// 1439. 有序矩阵中的第 k 个最小数组和
+pub mod n1439 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    /// 两个升序数组，返回和最小的前 k 个和
+    fn k_smallest_pairs(nums1: &[i32], nums2: &[i32], k: usize) -> Vec<i32> {
+        let mut ans = Vec::new();
+        let mut heap = BinaryHeap::new();
+        // Reverse 让 BinaryHeap 变成小根堆：(sum, i, j)
+        heap.push(Reverse((nums1[0] + nums2[0], 0usize, 0usize)));
+
+        while let Some(Reverse((_, i, j))) = heap.pop() {
+            if ans.len() >= k {
+                break;
+            }
+            ans.push(nums1[i] + nums2[j]);
+
+            // 只在 j == 0 时往下走 i
+            if j == 0 && i + 1 < nums1.len() {
+                let s = nums1[i + 1] + nums2[0];
+                heap.push(Reverse((s, i + 1, 0)));
+            }
+            if j + 1 < nums2.len() {
+                let s = nums1[i] + nums2[j + 1];
+                heap.push(Reverse((s, i, j + 1)));
+            }
+        }
+        ans
+    }
+
+    pub fn kth_smallest(mat: Vec<Vec<i32>>, k: i32) -> i32 {
+        let k = k as usize;
+        let mut a = mat[0].iter().take(k).copied().collect::<Vec<_>>();
+        for row in &mat[1..] {
+            a = k_smallest_pairs(row, &a, k);
+        }
+        a[a.len() - 1]
+    }
+}
