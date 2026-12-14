@@ -2011,3 +2011,69 @@ pub mod n1439 {
         a[a.len() - 1]
     }
 }
+
+// 786. 第 K 个最小的质数分数
+pub mod n786 {
+    use std::cmp::Ordering;
+    use std::collections::BinaryHeap;
+
+    #[derive(Debug, Clone, Copy)]
+    struct Fraction<'a> {
+        arr: &'a [i32],
+        i: usize,
+        j: usize,
+    }
+
+    impl<'a> Fraction<'a> {
+        fn new(arr: &'a [i32], i: usize, j: usize) -> Self {
+            Self { arr, i, j }
+        }
+    }
+
+    impl<'a> Ord for Fraction<'a> {
+        fn cmp(&self, other: &Self) -> Ordering {
+            // 交叉相乘比较分数，避免浮点；BinaryHeap 默认是大根堆，本题需要小根堆
+            let l = self.arr[self.i] as i64 * other.arr[other.j] as i64;
+            let r = other.arr[other.i] as i64 * self.arr[self.j] as i64;
+            l.cmp(&r).reverse()
+        }
+    }
+
+    impl<'a> PartialOrd for Fraction<'a> {
+        fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+            Some(self.cmp(other))
+        }
+    }
+
+    impl<'a> PartialEq for Fraction<'a> {
+        fn eq(&self, other: &Self) -> bool {
+            let l = self.arr[self.i] as i64 * other.arr[other.j] as i64;
+            let r = other.arr[other.i] as i64 * self.arr[self.j] as i64;
+            l == r
+        }
+    }
+
+    impl<'a> Eq for Fraction<'a> {}
+
+    pub fn kth_smallest_prime_fraction(arr: Vec<i32>, k: i32) -> Vec<i32> {
+        let n = arr.len();
+        let mut heap = BinaryHeap::new();
+        // 初始 i=0，j 从 1 开始
+        for j in 1..n {
+            heap.push(Fraction::new(&arr, 0, j));
+        }
+
+        let k = k as usize;
+        // 弹出 k-1 次
+        for _ in 1..k {
+            let top = heap.pop().unwrap();
+            let x = top.i;
+            let y = top.j;
+            if x + 1 < y {
+                heap.push(Fraction::new(&arr, x + 1, y));
+            }
+        }
+        let ans = heap.peek().unwrap();
+        vec![ans.arr[ans.i], ans.arr[ans.j]]
+    }
+}
