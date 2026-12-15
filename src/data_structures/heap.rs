@@ -2077,3 +2077,58 @@ pub mod n786 {
         vec![ans.arr[ans.i], ans.arr[ans.j]]
     }
 }
+
+// 2386. 找出数组的第 K 大和
+pub mod n2386 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    /// 思路：
+    /// 1. 所有正数求和得到最大子集和（k=1 的答案）
+    /// 2. 负数转为绝对值：选这个元素等价于从总和减去它
+    /// 3. 问题转化：求「损失」的第 k 小，最终答案 = 最大总和 - 第 k 小损失
+    /// 4. 堆枚举损失，避免枚举全部子集
+    pub fn k_sum(mut nums: Vec<i32>, k: i32) -> i64 {
+        let n = nums.len();
+        let mut total: i64 = 0;
+
+        // 预处理：正数计入总和；负数取绝对值，统一看成“代价/损失”
+        for x in &mut nums {
+            if *x >= 0 {
+                total += *x as i64;
+            } else {
+                *x = -*x;
+            }
+        }
+
+        // 损失数组升序，方便从小代价开始扩展
+        nums.sort_unstable();
+
+        // 小根堆：(当前损失值, 当前下标)
+        // Reverse 把 BinaryHeap（默认大根堆）转为小根堆，对齐 Python heapq
+        let mut pq = BinaryHeap::new();
+        pq.push(Reverse((nums[0] as i64, 0usize)));
+
+        // ret 保存上一轮弹出的损失；k == 1 时循环不执行，ret = 0
+        let mut ret = 0i64;
+
+        // j 从 2 到 k：一共弹出 k-1 次
+        for _ in 2..=k {
+            let Reverse((t, i)) = pq.pop().unwrap();
+            ret = t;
+
+            // 已经到最后一个元素，无法继续扩展
+            if i == n - 1 {
+                continue;
+            }
+            let ni = i + 1;
+            // 分支 1：新增选 nums[ni]
+            pq.push(Reverse((t + nums[ni] as i64, ni)));
+            // 分支 2：放弃 nums[i]，改为选 nums[ni]
+            pq.push(Reverse((t - nums[i] as i64 + nums[ni] as i64, ni)));
+        }
+
+        // 最大总和减去第 k 小损失，就是第 k 大子集和
+        total - ret
+    }
+}
