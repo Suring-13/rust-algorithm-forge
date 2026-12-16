@@ -2132,3 +2132,58 @@ pub mod n2386 {
         total - ret
     }
 }
+
+// 767. 重构字符串
+pub mod n767 {
+    use std::collections::{BinaryHeap, HashMap};
+
+    pub fn reorganize_string(s: String) -> String {
+        let len = s.len();
+        // 长度小于 2，直接返回
+        if len < 2 {
+            return s;
+        }
+
+        // 统计每个字符出现频次
+        let mut cnt = HashMap::new();
+        for ch in s.chars() {
+            *cnt.entry(ch).or_insert(0) += 1;
+        }
+
+        // 拿到最大频次
+        let max_cnt = *cnt.values().max().unwrap();
+        // 若某个字符频次超过可容纳上限，必然无法构造，返回空串
+        if max_cnt > len.div_ceil(2) {
+            return String::new();
+        }
+
+        // BinaryHeap 是大根堆，(频次, 字符)，优先取出频次高的
+        let mut heap: BinaryHeap<(usize, char)> = cnt.into_iter().map(|(k, v)| (v, k)).collect();
+        let mut ans = Vec::with_capacity(len);
+
+        // 堆里至少还有两个不同字符时，每次取一对
+        while heap.len() > 1 {
+            let (c1, ch1) = heap.pop().unwrap();
+            let (c2, ch2) = heap.pop().unwrap();
+
+            // 交替放入两个字符
+            ans.push(ch1);
+            ans.push(ch2);
+
+            // 频次减一，还有剩余就重新压回堆
+            if c1 - 1 > 0 {
+                heap.push((c1 - 1, ch1));
+            }
+            if c2 - 1 > 0 {
+                heap.push((c2 - 1, ch2));
+            }
+        }
+
+        // 奇数长度时，堆最多剩一个字符，追加到末尾
+        if let Some((_, ch)) = heap.pop() {
+            ans.push(ch);
+        }
+
+        ans.into_iter().collect()
+    }
+}
