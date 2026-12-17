@@ -2187,3 +2187,36 @@ pub mod n767 {
         ans.into_iter().collect()
     }
 }
+
+// 1054. 距离相等的条形码
+pub mod n1054 {
+    use std::collections::{BinaryHeap, HashMap};
+
+    pub fn rearrange_barcodes(barcodes: Vec<i32>) -> Vec<i32> {
+        let mut cnt = HashMap::new();
+        for &v in &barcodes {
+            *cnt.entry(v).or_insert(0) += 1;
+        }
+        // BinaryHeap 默认大根堆：(频次, 值)
+        let mut heap: BinaryHeap<(usize, i32)> = cnt.into_iter().map(|(k, v)| (v, k)).collect();
+        let mut res = Vec::new();
+
+        while heap.len() >= 2 {
+            let (f1, v1) = heap.pop().unwrap();
+            let (f2, v2) = heap.pop().unwrap();
+            res.push(v1);
+            res.push(v2);
+            if f1 > 1 {
+                heap.push((f1 - 1, v1));
+            }
+            if f2 > 1 {
+                heap.push((f2 - 1, v2));
+            }
+        }
+        // 剩下最后一个（奇数长度）
+        if let Some((_, v)) = heap.pop() {
+            res.push(v);
+        }
+        res
+    }
+}
