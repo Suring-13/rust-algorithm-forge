@@ -2220,3 +2220,49 @@ pub mod n1054 {
         res
     }
 }
+
+// 1405. 最长快乐字符串
+pub mod n1405 {
+    pub fn longest_diverse_string(a: i32, b: i32, c: i32) -> String {
+        // 大根堆，存 (剩余数量, 字符)
+        let mut heap = std::collections::BinaryHeap::new();
+        if a > 0 {
+            heap.push((a, b'a'));
+        }
+        if b > 0 {
+            heap.push((b, b'b'));
+        }
+        if c > 0 {
+            heap.push((c, b'c'));
+        }
+
+        let mut res = Vec::new();
+
+        while let Some((mut cnt, ch)) = heap.pop() {
+            // 末尾已经连续两个相同，不能选当前字符
+            if res.len() >= 2 && res[res.len() - 2] == ch && res[res.len() - 1] == ch {
+                // 尝试取第二多的字符
+                if let Some((mut cnt2, ch2)) = heap.pop() {
+                    res.push(ch2);
+                    cnt2 -= 1;
+                    if cnt2 > 0 {
+                        heap.push((cnt2, ch2));
+                    }
+                    heap.push((cnt, ch));
+                } else {
+                    // 没有其他字符可选，直接退出
+                    break;
+                }
+            } else {
+                // 可以放入当前最多的字符
+                res.push(ch);
+                cnt -= 1;
+                if cnt > 0 {
+                    heap.push((cnt, ch));
+                }
+            }
+        }
+
+        String::from_utf8(res).unwrap()
+    }
+}
