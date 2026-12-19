@@ -2266,3 +2266,52 @@ pub mod n1405 {
         String::from_utf8(res).unwrap()
     }
 }
+
+// 3081. 替换字符串中的问号使分数最小
+pub mod n3081 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn minimize_string_value(s: String) -> String {
+        // 统计原始各个小写字母频次
+        let mut freq = [0i32; 26];
+        for ch in s.chars() {
+            if ch != '?' {
+                let idx = (ch as u8 - b'a') as usize;
+                freq[idx] += 1;
+            }
+        }
+
+        // 小根堆：(频次, 字符)
+        let mut heap = BinaryHeap::new();
+        for (i, &ch_count) in freq.iter().enumerate() {
+            let c = (b'a' + i as u8) as char;
+            heap.push(Reverse((ch_count, c)));
+        }
+
+        // 先算出问号数量
+        let q_cnt = s.chars().filter(|&ch| ch == '?').count();
+        let mut t = Vec::with_capacity(q_cnt);
+
+        for _ in 0..q_cnt {
+            let Reverse((f, c)) = heap.pop().unwrap();
+            t.push(c);
+            heap.push(Reverse((f + 1, c)));
+        }
+
+        // 对选出字符排序，保证填入之后字典序最小
+        t.sort_unstable();
+
+        // 遍历原字符串填充问号
+        let mut ans = String::with_capacity(s.len());
+        let mut iter = t.into_iter();
+        for ch in s.chars() {
+            if ch == '?' {
+                ans.push(iter.next().unwrap());
+            } else {
+                ans.push(ch);
+            }
+        }
+        ans
+    }
+}
