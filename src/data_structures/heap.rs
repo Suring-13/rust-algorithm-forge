@@ -2315,3 +2315,59 @@ pub mod n3081 {
         ans
     }
 }
+
+// 621. 任务调度器
+pub mod n621 {
+    use std::collections::{BinaryHeap, VecDeque};
+
+    pub fn least_interval(tasks: Vec<char>, n: i32) -> i32 {
+        // 哈希表：统计每种任务出现多少次
+        let mut freq = std::collections::HashMap::new();
+        for c in tasks {
+            *freq.entry(c).or_insert(0) += 1;
+        }
+
+        // BinaryHeap 是 Rust 的大根堆
+        // 只存频次，调度优先选次数最多的任务
+        let mut heap = BinaryHeap::new();
+        for &cnt in freq.values() {
+            heap.push(cnt);
+        }
+
+        // 一个周期：任务本身 + n 个冷却间隔
+        let cycle = n + 1;
+        let mut res = 0;
+
+        // 还有任务没做完，继续循环调度
+        while !heap.is_empty() {
+            // 临时队列：本轮取出的频次先放这里，本轮结束再放回堆
+            // 防止同一个任务在同一个周期内被重复取出（冷却违规）
+            let mut temp = VecDeque::new();
+            let mut count = 0; // 本轮实际调度的任务数量
+
+            // 一轮最多尝试安排 cycle 个任务
+            for _ in 0..cycle {
+                if let Some(v) = heap.pop() {
+                    temp.push_back(v);
+                    count += 1;
+                }
+            }
+
+            // 本轮执行完，每个任务次数 -1
+            // 如果还有剩余次数，放回堆，下一轮再调度
+            while let Some(mut f) = temp.pop_front() {
+                f -= 1;
+                if f > 0 {
+                    heap.push(f);
+                }
+            }
+
+            // 关键判断：
+            // 堆空 → 最后一批任务，不需要补齐空闲时间，只加实际任务数
+            // 堆不空 → 后面还有任务，本轮必须占满整个周期（可能有 idle）
+            res += if heap.is_empty() { count } else { cycle };
+        }
+
+        res
+    }
+}
