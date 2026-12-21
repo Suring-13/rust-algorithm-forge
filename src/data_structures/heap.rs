@@ -2371,3 +2371,39 @@ pub mod n621 {
         res
     }
 }
+
+// 1642. 可以到达的最远建筑
+pub mod n1642 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn furthest_building(heights: Vec<i32>, bricks: i32, ladders: i32) -> i32 {
+        let n = heights.len();
+        // 小根堆，保存选择用梯子的高度差
+        let mut heap = BinaryHeap::new();
+        // 累计需要消耗的砖块总数
+        let mut sum_h = 0;
+
+        for i in 1..n {
+            // 当前建筑与前一栋的高度差
+            let delta_h = heights[i] - heights[i - 1];
+            if delta_h > 0 {
+                // 向上爬升，先尝试分配梯子，高度差入小根堆
+                heap.push(Reverse(delta_h));
+
+                // 梯子数量用尽：把已经分配梯子里最小的那段爬升，替换成砖块
+                if heap.len() > ladders as usize {
+                    let Reverse(val) = heap.pop().unwrap();
+                    sum_h += val;
+                }
+
+                // 砖块总量不足以支撑，最远只能到达 i-1
+                if sum_h > bricks {
+                    return (i - 1) as i32;
+                }
+            }
+        }
+        // 全部建筑都可以到达
+        (n - 1) as i32
+    }
+}
