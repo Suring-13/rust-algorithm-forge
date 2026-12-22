@@ -2407,3 +2407,33 @@ pub mod n1642 {
         (n - 1) as i32
     }
 }
+
+// 630. 课程表 III
+pub mod n630 {
+    pub fn schedule_course(mut courses: Vec<Vec<i32>>) -> i32 {
+        // 按照 last_day 升序排序
+        courses.sort_by_key(|c| c[1]);
+        let mut heap = std::collections::BinaryHeap::new(); // 最大堆
+        let mut day = 0;
+
+        for course in courses {
+            let duration = course[0];
+            let last_day = course[1];
+
+            if day + duration <= last_day {
+                day += duration;
+                heap.push(duration);
+            } else {
+                // 堆不为空，并且当前课程耗时比之前最长的课程更短 -> 反悔替换
+                if let Some(&max_d) = heap.peek()
+                    && duration < max_d
+                {
+                    day -= max_d - duration;
+                    heap.pop();
+                    heap.push(duration);
+                }
+            }
+        }
+        heap.len() as i32
+    }
+}
