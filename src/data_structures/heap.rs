@@ -2437,3 +2437,35 @@ pub mod n630 {
         heap.len() as i32
     }
 }
+
+// 871. 最低加油次数
+pub mod n871 {
+    pub fn min_refuel_stops(target: i32, start_fuel: i32, mut stations: Vec<Vec<i32>>) -> i32 {
+        // 将终点也当作油量为0的站点追加进来，统一循环处理
+        stations.push(vec![target, 0]);
+        // ans：加油次数
+        let mut ans = 0;
+        // miles：当前最多能够到达的最远距离
+        let mut miles = start_fuel;
+        // BinaryHeap 是最大堆，保存路过加油站的油量
+        let mut fuel_heap = std::collections::BinaryHeap::new();
+
+        for station in stations {
+            let position = station[0];
+            let fuel = station[1];
+
+            // 当前最远到达距离达不到该站点，回溯，从之前经过的加油站选油量最大的补充
+            while miles < position && !fuel_heap.is_empty() {
+                miles += fuel_heap.pop().unwrap();
+                ans += 1;
+            }
+            // 把所有之前加油站的油都用上依旧无法到达，直接返回 -1
+            if miles < position {
+                return -1;
+            }
+            // 当前加油站先不加油，将油量存入堆，后续缺油的时候再来选择使用
+            fuel_heap.push(fuel);
+        }
+        ans
+    }
+}
