@@ -2469,3 +2469,37 @@ pub mod n871 {
         ans
     }
 }
+
+// 3362. 零数组变换 III
+pub mod n3362 {
+    pub fn max_removal(nums: Vec<i32>, mut queries: Vec<Vec<i32>>) -> i32 {
+        // 按区间左端点排序
+        queries.sort_by_key(|q| q[0]);
+        let n = nums.len();
+        let mut diff = vec![0; n + 1];
+        let mut heap = std::collections::BinaryHeap::new(); // 最大堆：存右端点
+        let mut sum_d = 0;
+        let mut j = 0;
+
+        for i in 0..n {
+            sum_d += diff[i];
+            // 把左端点 <= i 的区间入堆
+            while j < queries.len() && queries[j][0] <= i as i32 {
+                heap.push(queries[j][1]);
+                j += 1;
+            }
+            // 贪心：选右端尽可能大的区间补上缺口
+            while sum_d < nums[i] && !heap.is_empty() && *heap.peek().unwrap() >= i as i32 {
+                let r = heap.pop().unwrap();
+                sum_d += 1;
+                diff[(r + 1) as usize] -= 1;
+            }
+            // 无法满足，返回 -1
+            if sum_d < nums[i] {
+                return -1;
+            }
+        }
+        // 剩下堆里的就是可以删掉的查询数量
+        heap.len() as i32
+    }
+}
