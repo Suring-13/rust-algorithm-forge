@@ -2503,3 +2503,51 @@ pub mod n3362 {
         heap.len() as i32
     }
 }
+
+// 2349. 设计数字容器系统
+pub mod n2349 {
+    use std::cmp::Reverse;
+    use std::collections::{BinaryHeap, HashMap};
+
+    pub struct NumberContainers {
+        index_to_num: HashMap<i32, i32>,
+        num_to_heap: HashMap<i32, BinaryHeap<Reverse<i32>>>,
+    }
+
+    impl Default for NumberContainers {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    impl NumberContainers {
+        pub fn new() -> Self {
+            Self {
+                index_to_num: HashMap::new(),
+                num_to_heap: HashMap::new(),
+            }
+        }
+
+        pub fn change(&mut self, index: i32, number: i32) {
+            self.index_to_num.insert(index, number);
+            self.num_to_heap
+                .entry(number)
+                .or_default()
+                .push(Reverse(index));
+        }
+
+        pub fn find(&mut self, number: i32) -> i32 {
+            let Some(heap) = self.num_to_heap.get_mut(&number) else {
+                return -1;
+            };
+            while let Some(&Reverse(top)) = heap.peek() {
+                if self.index_to_num.get(&top) == Some(&number) {
+                    return top;
+                } else {
+                    heap.pop();
+                }
+            }
+            -1
+        }
+    }
+}
