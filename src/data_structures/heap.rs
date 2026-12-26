@@ -2551,3 +2551,60 @@ pub mod n2349 {
         }
     }
 }
+
+// 3885. 设计事件管理器
+pub mod n3885 {
+    use std::cmp::Reverse;
+    use std::collections::{BinaryHeap, HashMap};
+
+    pub struct EventManager {
+        // event_id -> 当前优先级
+        id_to_priority: HashMap<i32, i32>,
+        // (优先级, Reverse<事件 ID>)
+        // 优先级越大越先；优先级相同时，ID 越小越先
+        heap: BinaryHeap<(i32, Reverse<i32>)>,
+    }
+
+    impl EventManager {
+        pub fn new(events: Vec<Vec<i32>>) -> Self {
+            let mut id_to_priority = HashMap::new();
+            let mut heap = BinaryHeap::new();
+
+            for event in events {
+                let event_id = event[0];
+                let priority = event[1];
+
+                id_to_priority.insert(event_id, priority);
+                heap.push((priority, Reverse(event_id)));
+            }
+
+            Self {
+                id_to_priority,
+                heap,
+            }
+        }
+
+        pub fn update_priority(&mut self, event_id: i32, new_priority: i32) {
+            self.id_to_priority.insert(event_id, new_priority);
+            self.heap.push((new_priority, Reverse(event_id)));
+        }
+
+        pub fn poll_highest(&mut self) -> i32 {
+            while let Some((priority, Reverse(event_id))) = self.heap.pop() {
+                // 与当前优先级一致，说明这是有效记录
+                if self
+                    .id_to_priority
+                    .get(&event_id)
+                    .is_some_and(|&current| current == priority)
+                {
+                    self.id_to_priority.remove(&event_id);
+                    return event_id;
+                }
+
+                // 否则是旧优先级记录，继续弹出
+            }
+
+            -1
+        }
+    }
+}
