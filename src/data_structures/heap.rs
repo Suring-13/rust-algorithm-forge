@@ -2608,3 +2608,74 @@ pub mod n3885 {
         }
     }
 }
+
+// 3607. 电网维护
+pub mod n3607 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    pub fn process_queries(c: i32, connections: Vec<Vec<i32>>, queries: Vec<Vec<i32>>) -> Vec<i32> {
+        let c = c as usize;
+        // 建图
+        let mut g = vec![vec![]; c + 1];
+        for connection in connections {
+            g[connection[0] as usize].push(connection[1] as usize);
+            g[connection[1] as usize].push(connection[0] as usize);
+        }
+
+        let mut belong = vec![-1i32; c + 1];
+        // 每个连通块存一个小根堆：用 Reverse
+        let mut heaps: Vec<BinaryHeap<Reverse<usize>>> = Vec::new();
+
+        fn dfs(
+            x: usize,
+            g: &Vec<Vec<usize>>,
+            belong: &mut [i32],
+            heap_idx: i32,
+            h: &mut BinaryHeap<Reverse<usize>>,
+        ) {
+            belong[x] = heap_idx;
+            h.push(Reverse(x));
+            for &y in &g[x] {
+                if belong[y] == -1 {
+                    dfs(y, g, belong, heap_idx, h);
+                }
+            }
+        }
+
+        for i in 1..=c {
+            if belong[i] != -1 {
+                continue;
+            }
+            let mut h = BinaryHeap::new();
+            dfs(i, &g, &mut belong, heaps.len() as i32, &mut h);
+            heaps.push(h);
+        }
+
+        let mut ans = Vec::new();
+        let mut offline = vec![false; c + 1];
+
+        for query in queries {
+            if query[0] as usize == 2 {
+                offline[query[1] as usize] = true;
+                continue;
+            }
+            if !offline[query[1] as usize] {
+                ans.push(query[1] as usize as i32);
+                continue;
+            }
+            let h = &mut heaps[belong[query[1] as usize] as usize];
+            // 懒删除，弹出已经离线的堆顶
+            while let Some(&Reverse(top)) = h.peek() {
+                if offline[top] {
+                    h.pop();
+                } else {
+                    break;
+                }
+            }
+            let val = h.peek().map(|Reverse(v)| *v as i32).unwrap_or(-1);
+            ans.push(val);
+        }
+        ans
+    }
+}
