@@ -2679,3 +2679,33 @@ pub mod n3607 {
         ans
     }
 }
+
+// 3092. 最高频率的 ID
+pub mod n3092 {
+    use std::collections::{BinaryHeap, HashMap};
+
+    pub fn most_frequent_ids(nums: Vec<i32>, freq: Vec<i32>) -> Vec<i64> {
+        // value -> 当前计数
+        let mut cnt: HashMap<i32, i64> = HashMap::new();
+        // 最大堆：(count, id)，BinaryHeap 本身就是大根堆
+        let mut heap = BinaryHeap::new();
+        let mut ans = Vec::new();
+
+        for (&x, &f) in nums.iter().zip(freq.iter()) {
+            let entry = cnt.entry(x).or_insert(0);
+            *entry += f as i64;
+            heap.push((*entry, x));
+
+            // 懒删除：堆顶记录和真实计数不一致就弹出旧版本
+            while let Some(&(top_cnt, top_id)) = heap.peek() {
+                if cnt.get(&top_id).copied() == Some(top_cnt) {
+                    break;
+                }
+                heap.pop();
+            }
+
+            ans.push(heap.peek().map(|&(c, _)| c).unwrap_or(0));
+        }
+        ans
+    }
+}
