@@ -2709,3 +2709,101 @@ pub mod n3092 {
         ans
     }
 }
+
+// 3408. 设计任务管理器
+pub mod n3408 {
+    use std::cmp::Ordering;
+    use std::collections::{BinaryHeap, HashMap};
+
+    /// 堆元素：优先级、任务id、用户id
+    /// BinaryHeap 是大根堆，Ord 决定出堆顺序
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    struct Item {
+        priority: i32,
+        task_id: i32,
+        user_id: i32,
+    }
+
+    impl Ord for Item {
+        fn cmp(&self, other: &Self) -> Ordering {
+            // 优先级高优先；优先级相同，task_id 更大优先
+            self.priority
+                .cmp(&other.priority)
+                .then_with(|| self.task_id.cmp(&other.task_id))
+        }
+    }
+
+    impl PartialOrd for Item {
+        fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+            Some(self.cmp(other))
+        }
+    }
+
+    pub struct TaskManager {
+        // 真值表：task_id -> (当前优先级, 用户id)
+        // 权威来源，堆里的数据只是副本，可能过期
+        mp: HashMap<i32, (i32, i32)>,
+        // 大根堆，存放各个版本的任务记录（含脏数据）
+        heap: BinaryHeap<Item>,
+    }
+
+    impl TaskManager {
+        pub fn new(tasks: Vec<Vec<i32>>) -> Self {
+            let mut mp = HashMap::new();
+            let mut heap = BinaryHeap::new();
+            for row in tasks {
+                let user_id = row[0];
+                let task_id = row[1];
+                let priority = row[2];
+                mp.insert(task_id, (priority, user_id));
+                heap.push(Item {
+                    priority,
+                    task_id,
+                    user_id,
+                });
+            }
+            Self { mp, heap }
+        }
+
+        /// 新增任务：更新真值表，同时推入堆
+        pub fn add(&mut self, user_id: i32, task_id: i32, priority: i32) {
+            self.mp.insert(task_id, (priority, user_id));
+            self.heap.push(Item {
+                priority,
+                task_id,
+                user_id,
+            });
+        }
+
+        /// 修改任务优先级：懒修改
+        /// 不删除堆里旧记录，只更新真值表 + 压入新记录
+        pub fn edit(&mut self, task_id: i32, new_priority: i32) {
+            let (_, user_id) = self.mp.get(&task_id).unwrap();
+            self.add(*user_id, task_id, new_priority);
+        }
+
+        /// 移除任务：懒删除
+        /// 不清理堆，直接从真值表移除 key
+        pub fn rmv(&mut self, task_id: i32) {
+            self.mp.remove(&task_id);
+        }
+
+        /// 执行优先级最高任务
+        /// 循环弹出堆顶，校验是否和真值表一致，过滤脏数据
+        pub fn exec_top(&mut self) -> i32 {
+            while let Some(item) = self.heap.pop() {
+                // 存在并且记录匹配，才是有效任务
+                if let Some(&(p, uid)) = self.mp.get(&item.task_id)
+                    && p == item.priority
+                    && uid == item.user_id
+                {
+                    self.rmv(item.task_id);
+                    return uid;
+                }
+                // 不存在（已经删掉）或者记录不匹配：脏数据，跳过
+            }
+            // 堆空，没有可执行任务
+            -1
+        }
+    }
+}
