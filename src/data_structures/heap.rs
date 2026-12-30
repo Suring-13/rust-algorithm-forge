@@ -2807,3 +2807,72 @@ pub mod n3408 {
         }
     }
 }
+
+// 2034. 股票价格波动
+pub mod n2034 {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    #[derive(Default)]
+    pub struct StockPrice {
+        // 最小堆：Reverse(价格), 时间戳
+        // BinaryHeap 是大根堆，Reverse 用来转成最小堆
+        min_heap: BinaryHeap<(Reverse<i32>, i32)>,
+        // 最大堆：价格, 时间戳，原生就是大根堆
+        max_heap: BinaryHeap<(i32, i32)>,
+        // 权威真值表：时间戳 -> 当前最新价格
+        // 堆里可能存旧数据，以这个 map 为准
+        time_map: std::collections::HashMap<i32, i32>,
+        // 记录最大时间戳，current 直接取它
+        max_ts: i32,
+    }
+
+    impl StockPrice {
+        pub fn new() -> Self {
+            Self::default()
+        }
+
+        pub fn update(&mut self, timestamp: i32, price: i32) {
+            // 两个堆都直接 push，懒写入，不清理旧条目
+            self.min_heap.push((Reverse(price), timestamp));
+            self.max_heap.push((price, timestamp));
+            // 更新权威价格，覆盖旧值
+            self.time_map.insert(timestamp, price);
+            // 更新最大时间戳
+            if timestamp > self.max_ts {
+                self.max_ts = timestamp;
+            }
+        }
+
+        pub fn current(&self) -> i32 {
+            // 最新时间戳对应的价格
+            *self.time_map.get(&self.max_ts).unwrap()
+        }
+
+        pub fn maximum(&mut self) -> i32 {
+            // 检查堆顶，脏数据持续弹出
+            while let Some((p, ts)) = self.max_heap.peek() {
+                // 如果堆顶记录和 map 里权威值一致，有效，返回
+                if self.time_map.get(ts) == Some(p) {
+                    return *p;
+                }
+                // 不一致：脏数据，弹出丢弃，继续循环
+                self.max_heap.pop();
+            }
+            unreachable!()
+        }
+
+        pub fn minimum(&mut self) -> i32 {
+            // 检查堆顶，脏数据持续弹出
+            while let Some((Reverse(p), ts)) = self.min_heap.peek() {
+                // 校验是否是当前有效的价格
+                if self.time_map.get(ts) == Some(p) {
+                    return *p;
+                }
+                // 脏数据弹出
+                self.min_heap.pop();
+            }
+            unreachable!()
+        }
+    }
+}
