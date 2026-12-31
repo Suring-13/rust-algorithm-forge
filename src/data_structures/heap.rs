@@ -2876,3 +2876,61 @@ pub mod n2034 {
         }
     }
 }
+
+// 3815. 设计拍卖系统
+pub mod n3815 {
+    use std::collections::{BinaryHeap, HashMap};
+
+    #[derive(Debug, Default)]
+    pub struct AuctionSystem {
+        // (userId, itemId) -> 当前有效出价
+        amount: HashMap<(i32, i32), i32>,
+        // itemId -> 大根堆：(bidAmount, userId)
+        item_h: HashMap<i32, BinaryHeap<(i32, i32)>>,
+    }
+
+    impl AuctionSystem {
+        pub fn new() -> Self {
+            Self::default()
+        }
+
+        pub fn add_bid(&mut self, user_id: i32, item_id: i32, bid_amount: i32) {
+            self.amount.insert((user_id, item_id), bid_amount);
+            self.item_h
+                .entry(item_id)
+                .or_default()
+                .push((bid_amount, user_id));
+        }
+
+        pub fn update_bid(&mut self, user_id: i32, item_id: i32, new_amount: i32) {
+            self.add_bid(user_id, item_id, new_amount);
+            // 旧的堆条目留在堆里，get_highest_bidder 懒清理
+        }
+
+        pub fn remove_bid(&mut self, user_id: i32, item_id: i32) {
+            self.amount.remove(&(user_id, item_id));
+            // 堆内旧数据保留，后续懒删除
+        }
+
+        pub fn get_highest_bidder(&mut self, item_id: i32) -> i32 {
+            let Some(heap) = self.item_h.get_mut(&item_id) else {
+                return -1;
+            };
+
+            // 持续弹出脏数据，直到找到合法堆顶或者堆空
+            while let Some((bid_amount, user_id)) = heap.peek() {
+                let valid = self
+                    .amount
+                    .get(&(*user_id, item_id))
+                    .map(|&actual| actual == *bid_amount)
+                    .unwrap_or(false);
+                if valid {
+                    return *user_id;
+                } else {
+                    heap.pop();
+                }
+            }
+            -1
+        }
+    }
+}
